@@ -1,0 +1,6 @@
+{
+  "name": "Bharatpur Bike & Car Rental",
+  "description": "Fleet dispatch, reservation, and rental ledger system for Bharatpur Bike and Car Rental.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

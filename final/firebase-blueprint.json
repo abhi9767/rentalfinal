@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "ActiveRental": {
+      "title": "ActiveRental",
+      "description": "Embedded active trip or advance booking snapshot stored on a vehicle document while rented or booked.",
+      "type": "object",
+      "properties": {
+        "history_id": {
+          "type": "string",
+          "description": "Document ID of the corresponding record in /rentals/{rentalId}.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customer_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone1": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "phone2": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "phone3": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "phone4": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "start_date_bs": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "expected_return_date_bs": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "total_days": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["rented", "booked"]
+        },
+        "advance_amount": {
+          "type": "number"
+        },
+        "rental_branch": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "history_id",
+        "customer_name",
+        "phone1",
+        "phone2",
+        "phone3",
+        "phone4",
+        "start_date_bs",
+        "expected_return_date_bs",
+        "total_days",
+        "status",
+        "advance_amount",
+        "rental_branch",
+        "notes",
+        "created_at"
+      ]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Fleet vehicle owned by the rental workspace (bike, scooty, or car).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bike", "scooty", "car"]
+        },
+        "plate_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "photo": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "rate_per_day": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "rented", "booked"]
+        },
+        "current_rental": {
+          "type": "object",
+          "$ref": "#/entities/ActiveRental"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "plate_number",
+        "photo",
+        "rate_per_day",
+        "status",
+        "current_rental",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RentalRecord": {
+      "title": "RentalRecord",
+      "description": "Rental and booking ledger entry linked to a fleet vehicle.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicle_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicle_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "vehicle_plate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "vehicle_category": {
+          "type": "string",
+          "enum": ["bike", "scooty", "car"]
+        },
+        "customer_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phone1": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "phone2": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "phone3": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "phone4": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "start_date_bs": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "expected_return_date_bs": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "return_date_bs": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "total_days": {
+          "type": "integer"
+        },
+        "advance_amount": {
+          "type": "number"
+        },
+        "amount_paid": {
+          "type": "number"
+        },
+        "rental_branch": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["rented", "booked", "completed"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "vehicle_id",
+        "vehicle_name",
+        "vehicle_plate",
+        "vehicle_category",
+        "customer_name",
+        "phone1",
+        "phone2",
+        "phone3",
+        "phone4",
+        "start_date_bs",
+        "expected_return_date_bs",
+        "return_date_bs",
+        "total_days",
+        "advance_amount",
+        "amount_paid",
+        "rental_branch",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized branch staff member granted shared real-time access to a shopOwnerId workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shopOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "branch": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "shopOwnerId",
+        "displayName",
+        "branch",
+        "addedBy",
+        "createdAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Explicitly provisioned admin marker document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ShopMeta": {
+      "title": "ShopMeta",
+      "description": "Per-owner sentinel document tracking whether sample fleet seeding has occurred.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "seeded", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/vehicles/{vehicleId}": {
+      "schema": "#/entities/Vehicle",
+      "description": "Real-time fleet vehicles collection synchronized across authorized devices."
+    },
+    "/rentals/{rentalId}": {
+      "schema": "#/entities/RentalRecord",
+      "description": "Real-time active trips, advance bookings, and completed rental ledger entries."
+    },
+    "/staff/{staffUid}": {
+      "schema": "#/entities/StaffMember",
+      "description": "Branch staff authorization records linking staff UIDs to a shopOwnerId workspace."
+    },
+    "/admins/{adminUid}": {
+      "schema": "#/entities/AdminMember",
+      "description": "Admin role registry documents."
+    },
+    "/shop_meta/{metaId}": {
+      "schema": "#/entities/ShopMeta",
+      "description": "One-time sample fleet initialization sentinel documents."
+    }
+  }
+}

@@ -1,0 +1,471 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'subediglobal2270@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStaffForOwner(ownerId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/staff/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.shopOwnerId == ownerId;
+    }
+
+    function canAccessOwner(ownerId) {
+      return isVerifiedUser() && (
+        request.auth.uid == ownerId ||
+        isAdmin() ||
+        isStaffForOwner(ownerId)
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidActiveRental(r) {
+      return r is map &&
+        r.keys().hasAll([
+          'history_id',
+          'customer_name',
+          'phone1',
+          'phone2',
+          'phone3',
+          'phone4',
+          'start_date_bs',
+          'expected_return_date_bs',
+          'total_days',
+          'status',
+          'advance_amount',
+          'rental_branch',
+          'notes',
+          'created_at'
+        ]) &&
+        r.keys().hasOnly([
+          'history_id',
+          'customer_name',
+          'phone1',
+          'phone2',
+          'phone3',
+          'phone4',
+          'start_date_bs',
+          'expected_return_date_bs',
+          'total_days',
+          'status',
+          'advance_amount',
+          'rental_branch',
+          'notes',
+          'created_at'
+        ]) &&
+        isValidId(r.history_id) &&
+        r.customer_name is string && r.customer_name.size() >= 1 && r.customer_name.size() <= 120 &&
+        r.phone1 is string && r.phone1.size() >= 1 && r.phone1.size() <= 30 &&
+        r.phone2 is string && r.phone2.size() <= 30 &&
+        r.phone3 is string && r.phone3.size() <= 30 &&
+        r.phone4 is string && r.phone4.size() <= 30 &&
+        r.start_date_bs is string && r.start_date_bs.size() >= 1 && r.start_date_bs.size() <= 20 &&
+        r.expected_return_date_bs is string && r.expected_return_date_bs.size() <= 20 &&
+        r.total_days is int && r.total_days >= 1 && r.total_days <= 3650 &&
+        r.status in ['rented', 'booked'] &&
+        (r.advance_amount is int || r.advance_amount is float) && r.advance_amount >= 0 && r.advance_amount <= 10000000 &&
+        r.rental_branch is string && r.rental_branch.size() <= 160 &&
+        r.notes is string && r.notes.size() <= 1000 &&
+        r.created_at is string && r.created_at.size() <= 64;
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'category',
+          'plate_number',
+          'photo',
+          'rate_per_day',
+          'status',
+          'current_rental',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'category',
+          'plate_number',
+          'photo',
+          'rate_per_day',
+          'status',
+          'current_rental',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.category in ['bike', 'scooty', 'car'] &&
+        data.plate_number is string && data.plate_number.size() >= 1 && data.plate_number.size() <= 40 &&
+        data.photo is string && data.photo.size() <= 200000 &&
+        (data.rate_per_day is int || data.rate_per_day is float) && data.rate_per_day >= 0 && data.rate_per_day <= 1000000 &&
+        data.status in ['available', 'rented', 'booked'] &&
+        (
+          (data.status == 'available' && data.current_rental == null) ||
+          (data.status in ['rented', 'booked'] && isValidActiveRental(data.current_rental) && data.current_rental.status == data.status)
+        ) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRental(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'vehicle_id',
+          'vehicle_name',
+          'vehicle_plate',
+          'vehicle_category',
+          'customer_name',
+          'phone1',
+          'phone2',
+          'phone3',
+          'phone4',
+          'start_date_bs',
+          'expected_return_date_bs',
+          'return_date_bs',
+          'total_days',
+          'advance_amount',
+          'amount_paid',
+          'rental_branch',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'vehicle_id',
+          'vehicle_name',
+          'vehicle_plate',
+          'vehicle_category',
+          'customer_name',
+          'phone1',
+          'phone2',
+          'phone3',
+          'phone4',
+          'start_date_bs',
+          'expected_return_date_bs',
+          'return_date_bs',
+          'total_days',
+          'advance_amount',
+          'amount_paid',
+          'rental_branch',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidId(data.vehicle_id) &&
+        data.vehicle_name is string && data.vehicle_name.size() >= 1 && data.vehicle_name.size() <= 120 &&
+        data.vehicle_plate is string && data.vehicle_plate.size() >= 1 && data.vehicle_plate.size() <= 40 &&
+        data.vehicle_category in ['bike', 'scooty', 'car'] &&
+        data.customer_name is string && data.customer_name.size() >= 1 && data.customer_name.size() <= 120 &&
+        data.phone1 is string && data.phone1.size() >= 1 && data.phone1.size() <= 30 &&
+        data.phone2 is string && data.phone2.size() <= 30 &&
+        data.phone3 is string && data.phone3.size() <= 30 &&
+        data.phone4 is string && data.phone4.size() <= 30 &&
+        data.start_date_bs is string && data.start_date_bs.size() >= 1 && data.start_date_bs.size() <= 20 &&
+        data.expected_return_date_bs is string && data.expected_return_date_bs.size() <= 20 &&
+        data.return_date_bs is string && data.return_date_bs.size() <= 20 &&
+        data.total_days is int && data.total_days >= 1 && data.total_days <= 3650 &&
+        (data.advance_amount is int || data.advance_amount is float) && data.advance_amount >= 0 && data.advance_amount <= 10000000 &&
+        (data.amount_paid is int || data.amount_paid is float) && data.amount_paid >= 0 && data.amount_paid <= 10000000 &&
+        data.rental_branch is string && data.rental_branch.size() <= 160 &&
+        data.status in ['rented', 'booked', 'completed'] &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data, staffUid) {
+      return data.keys().hasAll(['uid', 'shopOwnerId', 'displayName', 'branch', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'shopOwnerId', 'displayName', 'branch', 'addedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == staffUid &&
+        isValidId(data.shopOwnerId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.branch is string && data.branch.size() <= 160 &&
+        isValidId(data.addedBy) &&
+        data.addedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminMember(data, adminUid) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == adminUid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidShopMeta(data) {
+      return data.keys().hasAll(['ownerId', 'seeded', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'seeded', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        data.seeded is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection: /vehicles/{vehicleId} ---
+    match /vehicles/{vehicleId} {
+      allow get: if isValidId(vehicleId) && canAccessOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && (
+        existing().ownerId == request.auth.uid ||
+        isAdmin() ||
+        isStaffForOwner(existing().ownerId)
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(vehicleId) &&
+        isValidVehicle(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().ownerId == request.auth.uid ||
+          isAdmin() ||
+          isStaffForOwner(incoming().ownerId)
+        ) &&
+        (
+          incoming().status == 'available' ||
+          existsAfter(/databases/$(database)/documents/rentals/$(incoming().current_rental.history_id))
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(vehicleId) &&
+        isValidVehicle(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        canAccessOwner(existing().ownerId) &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'plate_number', 'photo', 'rate_per_day', 'status', 'current_rental', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Action 1: Edit vehicle details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'plate_number', 'photo', 'rate_per_day', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Action 2: Dispatch or book vehicle (must atomically create/update rental doc)
+            existing().status in ['available', 'booked'] &&
+            incoming().status in ['rented', 'booked'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'current_rental', 'updatedAt']) &&
+            existsAfter(/databases/$(database)/documents/rentals/$(incoming().current_rental.history_id))
+          ) ||
+          (
+            // Action 3: Return / release vehicle (must atomically mark rental doc completed)
+            existing().status in ['rented', 'booked'] &&
+            incoming().status == 'available' &&
+            incoming().current_rental == null &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'current_rental', 'updatedAt']) &&
+            getAfter(/databases/$(database)/documents/rentals/$(existing().current_rental.history_id)).data.status == 'completed'
+          )
+        );
+
+      allow delete: if isValidId(vehicleId) &&
+        canAccessOwner(existing().ownerId) &&
+        (existing().status == 'available' || isAdmin());
+    }
+
+    // --- Collection: /rentals/{rentalId} ---
+    match /rentals/{rentalId} {
+      allow get: if isValidId(rentalId) && canAccessOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && (
+        existing().ownerId == request.auth.uid ||
+        isAdmin() ||
+        isStaffForOwner(existing().ownerId)
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(rentalId) &&
+        isValidRental(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().ownerId == request.auth.uid ||
+          isAdmin() ||
+          isStaffForOwner(incoming().ownerId)
+        ) &&
+        existsAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicle_id)) &&
+        getAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicle_id)).data.ownerId == incoming().ownerId &&
+        (
+          incoming().status == 'completed' ||
+          getAfter(/databases/$(database)/documents/vehicles/$(incoming().vehicle_id)).data.current_rental.history_id == rentalId
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(rentalId) &&
+        isValidRental(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().vehicle_id == existing().vehicle_id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        canAccessOwner(existing().ownerId) &&
+        (existing().status != 'completed' || isAdmin()) &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'vehicle_name',
+              'vehicle_plate',
+              'vehicle_category',
+              'customer_name',
+              'phone1',
+              'phone2',
+              'phone3',
+              'phone4',
+              'start_date_bs',
+              'expected_return_date_bs',
+              'return_date_bs',
+              'total_days',
+              'advance_amount',
+              'amount_paid',
+              'rental_branch',
+              'status',
+              'notes',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            // Action 1: Confirm booked -> rented (or update active trip/booking terms)
+            existing().status in ['booked', 'rented'] &&
+            incoming().status in ['booked', 'rented'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'vehicle_name',
+              'vehicle_plate',
+              'vehicle_category',
+              'customer_name',
+              'phone1',
+              'phone2',
+              'phone3',
+              'phone4',
+              'start_date_bs',
+              'expected_return_date_bs',
+              'return_date_bs',
+              'total_days',
+              'advance_amount',
+              'amount_paid',
+              'rental_branch',
+              'status',
+              'notes',
+              'updatedAt'
+            ]) &&
+            getAfter(/databases/$(database)/documents/vehicles/$(existing().vehicle_id)).data.status == incoming().status
+          ) ||
+          (
+            // Action 2: Complete rental / process return
+            existing().status in ['rented', 'booked'] &&
+            incoming().status == 'completed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'vehicle_name',
+              'vehicle_plate',
+              'vehicle_category',
+              'return_date_bs',
+              'total_days',
+              'amount_paid',
+              'status',
+              'notes',
+              'updatedAt'
+            ]) &&
+            getAfter(/databases/$(database)/documents/vehicles/$(existing().vehicle_id)).data.status == 'available'
+          )
+        );
+
+      allow delete: if isValidId(rentalId) &&
+        canAccessOwner(existing().ownerId) &&
+        (existing().status == 'completed' || isAdmin());
+    }
+
+    // --- Collection: /staff/{staffUid} ---
+    match /staff/{staffUid} {
+      allow get: if isValidId(staffUid) && isVerifiedUser() && (
+        request.auth.uid == staffUid ||
+        isAdmin() ||
+        (resource != null && existing().shopOwnerId == request.auth.uid)
+      );
+      allow list: if isVerifiedUser() && (
+        existing().shopOwnerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(staffUid) &&
+        isValidStaffMember(incoming(), staffUid) &&
+        incoming().createdAt == request.time &&
+        (incoming().shopOwnerId == request.auth.uid || isAdmin());
+      allow update: if false;
+      allow delete: if isValidId(staffUid) && isVerifiedUser() && (
+        existing().shopOwnerId == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isAdmin() &&
+        isValidAdminMember(incoming(), adminUid) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // --- Collection: /shop_meta/{metaId} ---
+    match /shop_meta/{metaId} {
+      allow get: if isValidId(metaId) && isVerifiedUser() && (
+        metaId == ('seed_' + request.auth.uid) ||
+        isAdmin() ||
+        (resource != null && canAccessOwner(existing().ownerId))
+      );
+      allow list: if isVerifiedUser() && (
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser() &&
+        isValidId(metaId) &&
+        isValidShopMeta(incoming()) &&
+        incoming().createdAt == request.time &&
+        (incoming().ownerId == request.auth.uid || isAdmin());
+      allow update: if false;
+      allow delete: if isValidId(metaId) && isAdmin();
+    }
+  }
+}
